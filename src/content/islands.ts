@@ -25,7 +25,7 @@ export const islandCopy = {
   // Island 4 became the priced extras on 2026-11-24 (docs/plans/2026-11-24-isla4-extras.md).
   systems: {
     title: ["Extras para sumar a tu ", { em: "pack" }, "."],
-    body: "Cada uno con su precio. Sumá los que te sirvan y mandanos la consulta ya armada por WhatsApp.",
+    body: "Sumá lo que necesites y lo armamos juntos.",
   },
   // The works list goes straight under the title (Juani, 24 November 2026: the intro line was removed).
   works: {

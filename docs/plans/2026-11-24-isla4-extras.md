@@ -35,6 +35,8 @@ Texto fijo bajo el total: "Los servicios externos quedan a tu nombre y te los co
 
 ## Precios finales
 
+> Precios actualizados el 28 de noviembre de 2026: ver `2026-11-28-correcciones-orca.md`.
+
 **Maceta: que te encuentren más**
 
 | Extra | Precio | Sello |

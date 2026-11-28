@@ -102,7 +102,7 @@ export const commercialPlans = [
         ],
       },
       {
-        title: "El arranque",
+        title: "Puesta en marcha",
         items: [
           "Acceso para una persona: vos o quien maneje el negocio.",
           "Cargamos tus datos para que arranques: servicios, horarios, productos o clientes.",

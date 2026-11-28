@@ -32,10 +32,10 @@ describe("summarize", () => {
     const selection = { ...pick(add("cobro-senas"), add("pagina-extra"), quantity("pagina-extra", 2)), pack: "gestion" };
     const summary = summarize(selection, extras, packs);
     expect(summary.lines.map((line) => [line.label, line.usd])).toEqual([
-      ["2 páginas extra por servicio o zona", 40],
-      ["Cobro de señas con link de pago", 50],
+      ["2 páginas extra por servicio o zona", 10],
+      ["Cobro de señas con link de pago", 20],
     ]);
-    expect(summary.totalUsd).toBe(240);
+    expect(summary.totalUsd).toBe(180);
     // A pack is a "desde" price, so the total is one too.
     expect(summary.from).toBe(true);
     expect(summary.ready).toBe(true);
@@ -43,20 +43,20 @@ describe("summarize", () => {
 
   it("is a closed total with only fixed extras and no pack", () => {
     const summary = summarize(pick(add("formulario"), add("aviso-mail")), extras, packs);
-    expect(summary.totalUsd).toBe(40);
+    expect(summary.totalUsd).toBe(20);
     expect(summary.from).toBe(false);
   });
 
   it("turns into a desde total when a desde extra is added", () => {
     const summary = summarize(pick(add("formulario"), add("conectar")), extras, packs);
-    expect(summary.totalUsd).toBe(65);
+    expect(summary.totalUsd).toBe(45);
     expect(summary.from).toBe(true);
   });
 
   it("lists each external service once and never adds it to the total", () => {
     const summary = summarize(pick(add("cobro-senas"), add("cobro-integrado"), add("bot-esencial")), extras, packs);
     expect(summary.services).toEqual(["Mercado Pago cobra una comisión por cada cobro.", "Meta cobra cada mensaje de WhatsApp."]);
-    expect(summary.totalUsd).toBe(50 + 90 + 120);
+    expect(summary.totalUsd).toBe(20 + 50 + 120);
   });
 
   it("counts Todavía no sé as no pack", () => {
@@ -68,7 +68,7 @@ describe("summarize", () => {
 
   it("skips unknown ids and clamps stored quantities", () => {
     const summary = summarize({ extras: { "ya-no-existe": 3, "pagina-extra": 99, formulario: 4 } }, extras, packs);
-    expect(summary.lines.map((line) => line.usd)).toEqual([200, 25]);
+    expect(summary.lines.map((line) => line.usd)).toEqual([50, 5]);
   });
 });
 
@@ -91,14 +91,14 @@ describe("requestMessage", () => {
   it("writes the pack, the extras and the estimate", () => {
     const selection = { ...pick(add("cobro-senas"), add("pagina-extra"), quantity("pagina-extra", 2)), pack: "gestion" };
     expect(requestMessage(summarize(selection, extras, packs))).toBe(
-      "Hola, quiero consultar por: pack Gestión + 2 páginas extra por servicio o zona + Cobro de señas con link de pago. Trabajo de Mayofy estimado: desde USD 240.",
+      "Hola, quiero consultar por: pack Gestión + 2 páginas extra por servicio o zona + Cobro de señas con link de pago. Trabajo de Mayofy estimado: desde USD 180.",
     );
   });
 
   it("says when the reader does not know the pack yet", () => {
     const selection = { ...pick(add("presupuesto")), pack: "unsure" };
     expect(requestMessage(summarize(selection, extras, packs))).toBe(
-      "Hola, quiero consultar por: Presupuesto que se calcula solo. Todavía no sé qué pack me conviene. Trabajo de Mayofy estimado: USD 60.",
+      "Hola, quiero consultar por: Presupuesto que se calcula solo. Todavía no sé qué pack me conviene. Trabajo de Mayofy estimado: USD 5.",
     );
   });
 });

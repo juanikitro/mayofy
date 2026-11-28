@@ -32,7 +32,7 @@ export function GET() {
       .filter((extra) => !extra.choice)
       .map(
         (extra) =>
-          `- ${extra.title}: ${extra.kind === "from" ? "desde " : ""}${formatUsd(extra.price)}${extra.unit ? ` ${extra.unit}` : ""} (${extraSeals[extra.kind].toLowerCase()}${extra.service ? `; ${extra.service}` : ""})`,
+          `- ${extra.title}: ${extra.unit ? `${extra.unit} ` : ""}${extra.kind === "from" ? "desde " : ""}${formatUsd(extra.price)} (${extraSeals[extra.kind].toLowerCase()}${extra.service ? `; ${extra.service}` : ""})`,
       ),
     "",
     "## Casos",

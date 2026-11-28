@@ -41,16 +41,23 @@ function panelsOf(part: WorkshopPart) {
  * it as a short tag (the whole seal, the limits and the provider's note open
  * from it) and a round "+" (ExtraControls).
  */
+/** What goes before the amount: the unit ("Cada una") and "desde", each only when it applies. */
+function extraPriceLead(extra: Extra) {
+  const words = [extra.unit, extra.kind === "from" ? "desde" : undefined].filter(Boolean).join(" ");
+  return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)} ` : null;
+}
+
 function ExtraRow({ extra }: { extra: Extra }) {
   const lines = [extraSealNotes[extra.kind], extra.detail, extra.service].filter((line): line is string => Boolean(line));
   return (
     <li className="extra">
       <p className="extra__title">{extra.title}</p>
       <div className="extra__price">
+        {/* The amount always ends the line, so the prices line up down the list
+         * (Juani, 28 November 2026: "Cada una USD 5"). */}
         <p>
-          {extra.kind === "from" ? "desde " : null}
+          {extraPriceLead(extra)}
           <strong>{formatUsd(extra.price)}</strong>
-          {extra.unit ? ` ${extra.unit}` : null}
         </p>
         <Toggletip
           className={`extra__tag extra__tag--${extra.kind === "fixed+service" ? "service" : extra.kind}`}
