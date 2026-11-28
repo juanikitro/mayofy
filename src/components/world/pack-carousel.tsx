@@ -2,7 +2,8 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-const PHONE = "(max-width: 48rem)";
+// Where the three cards no longer fit in one row (world.css .packs__grid).
+const PHONE = "(max-width: 68rem)";
 
 const reducedMotion = () =>
   document.documentElement.dataset.motionTier === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;

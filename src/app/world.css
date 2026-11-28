@@ -479,6 +479,21 @@ html[data-motion-tier="reduced"] .mayo__sprite img {
   margin-block-start: 1.75rem;
 }
 
+/* All three buttons in one row, or one under the other: never a lone button
+ * wrapped to a second row (Juani, 28 November 2026: "Si estos botones no
+ * pueden estar uno al lado del otro, que esten uno abajo del otro"). 30rem is
+ * the three buttons side by side at --lg size. */
+.dawn__content {
+  container: dawn-copy / inline-size;
+}
+
+@container dawn-copy (max-width: 30rem) {
+  .dawn__actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 /* Island 3: rock assembly ---------------------------------------------- */
 
 /* One screen (packs-play.tsx): the rocks wait loose and assemble once, on
@@ -567,6 +582,30 @@ html[data-motion-tier="reduced"] .mayo__sprite img {
   position: relative;
   /* The far rocks' drift follows the section through the screen. */
   view-timeline-name: --rocks;
+
+  /* The colour island 2 ends with; the seam fade below melts into it. */
+  --seam-color: #fae2cc;
+}
+
+/* Island 2's roots reach the foot of its pinned stage, so the section used to
+ * end on cut-off roots, a hard edge against island 3 (Juani, 28 November
+ * 2026: "el borde de este elemento con el previo, queda muy evidente y
+ * bruzco"). A short fade over island 2's last rows melts them into the
+ * colour island 3's sky starts with. */
+.rocks::before {
+  content: "";
+  position: absolute;
+  inset: -5rem 0 auto;
+  z-index: 1;
+  height: 5rem;
+  background: linear-gradient(180deg, color-mix(in oklch, var(--seam-color) 0%, transparent), var(--seam-color));
+  pointer-events: none;
+}
+
+@media (max-width: 48rem) {
+  .rocks {
+    --seam-color: #eed5c2;
+  }
 }
 
 .rocks__stage {
@@ -1640,9 +1679,12 @@ html[data-motion-tier="reduced"] .scene__sky {
   background: linear-gradient(180deg, #c0d6eb, var(--beige));
 }
 
+/* Always one row of three (Juani, 28 November 2026: "las cards de precio no
+ * deben quedar en 2 filas, siempre maximo 1"). Below 68rem the three no
+ * longer fit side by side, so the carousel takes over (PackCarousel). */
 .packs__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2rem 1.25rem;
 }
 
@@ -1666,8 +1708,8 @@ html[data-motion-tier="reduced"] .scene__sky {
   grid-row: 4;
 }
 
-/* One card per row on phones: nothing to line up with. */
-@media (max-width: 48rem) {
+/* One card at a time in the carousel: nothing to line up with. */
+@media (max-width: 68rem) {
   .pack {
     grid-row: auto;
     grid-template-rows: none;
@@ -2274,10 +2316,14 @@ html[data-motion-tier="reduced"] .fall__stage::after {
   width: min(40vw, 40rem);
 }
 
+/* Centred on the screen. In motion she waits below the stage while the hero
+ * (and its own Mayo) is still on screen, rises to the middle as the stage
+ * pins, and fades before island 2 brings in its Mayo, so two Mayos never
+ * share the screen (Juani, 28 November 2026). */
 .fall__mayo {
   z-index: 1;
-  inset: 30% auto auto 50%;
-  transform: translateX(-50%) rotate(14deg);
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%) rotate(14deg);
 }
 
 @keyframes fall-frame-first {
@@ -2338,13 +2384,30 @@ html[data-motion-tier="reduced"] .fall__stage::after {
   }
 }
 
+/* Over the whole cover range of --fall (260 svh: the 160vh section plus a
+ * screen); the stage is pinned from 38.5 % to 61.5 %. */
 @keyframes mayo-fall {
-  from {
-    transform: translate(-50%, -20%) rotate(6deg);
+  0%,
+  34% {
+    opacity: 1;
+    transform: translate(-50%, calc(-50% + 70svh)) rotate(6deg);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 
-  to {
-    transform: translate(-50%, 70%) rotate(22deg);
+  46% {
+    transform: translate(-50%, -50%) rotate(12deg);
+    animation-timing-function: ease-in-out;
+  }
+
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -58%) rotate(20deg);
+  }
+
+  88%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -60%) rotate(22deg);
   }
 }
 
@@ -2390,7 +2453,14 @@ html[data-motion-tier="reduced"] .fall__stage::after {
   .fall__mayo {
     animation: mayo-fall linear both;
     animation-timeline: --fall;
-    animation-range: cover 20% cover 80%;
+    animation-range: cover 0% cover 100%;
+  }
+
+  /* Phones: the hero's Mayo stays on screen a little longer, so she rises later. */
+  @media (max-width: 48rem) {
+    .fall__mayo {
+      animation-range: cover 6% cover 100%;
+    }
   }
 }
 
@@ -4079,7 +4149,9 @@ html[data-motion-tier="reduced"] .mayo--stops {
 .scene--plated.scene--noon {
   --sky-from: #fae2cc;
   --sky-hold: #9cc6f2;
-  --sky-blend: 5.5rem;
+  /* Peach to blue over 12rem, not 5.5rem: the shorter blend read as a hard
+   * line under island 2 (Juani, 28 November 2026). */
+  --sky-blend: 12rem;
   --sky-plate: #3f9bf2;
   --sky-bottom: #c0d6eb;
   /* Only ~90 px of sky sit above this plate at 1440 x 900: its own clear
@@ -5617,7 +5689,8 @@ html[data-motion-tier="reduced"] :is(.flip[data-flipped] .flip__face--front, .fl
   outline: 2px solid color-mix(in oklch, var(--moss) 40%, transparent);
 }
 
-@media (max-width: 48rem) {
+/* In the carousel (below 68rem, like .packs__grid) each card stands alone. */
+@media (max-width: 68rem) {
   .pack > .flip__faces,
   .pack__front {
     grid-row: auto;
@@ -6777,17 +6850,31 @@ html[data-motion-tier="reduced"] .works-index__shot {
 
   /* Right of Mayo (her tail ends near 47 %), inside the right edge. The
    * frame is the size container, so the card's cqi sizes read its width. */
+  /* Its top and bottom line up with the picker beside it, from the first
+   * case to the foot of the recommendation (CasePicker measures both and sets
+   * --align-top and --align-height). The spacing is tight and the width held
+   * between 16rem and 19rem (the text has a 14 px floor, so a narrower card
+   * only wraps more) so the six modules fit that height from 1024 to 1920 px
+   * wide; the modules share whatever height is left. */
   .proposal-frame--scene {
     position: absolute;
     left: 47.5%;
-    top: 4%;
-    width: 21%;
+    top: var(--align-top, 4%);
+    width: clamp(16rem, 21%, 19rem);
+    height: var(--align-height, auto);
     container-type: inline-size;
   }
 
   .proposal-frame--scene .proposal {
-    --p-gap: 2.4cqi;
-    --p-pad: 4.6cqi 5cqi 5cqi;
+    --p-gap: 1.6cqi;
+    --p-pad: 3.6cqi 4.4cqi 4cqi;
+
+    height: 100%;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .proposal-frame--scene .proposal__modules {
+    align-content: space-between;
   }
 
   .proposal-frame--scene .proposal__base {
@@ -6801,7 +6888,7 @@ html[data-motion-tier="reduced"] .works-index__shot {
 
   /* Six modules (22 November 2026): tighter rows keep the card above the island's meadow. */
   .proposal-frame--scene .proposal__modules {
-    gap: 1.4cqi;
+    gap: 1cqi;
     padding-inline-start: 6cqi;
   }
 
@@ -6811,7 +6898,8 @@ html[data-motion-tier="reduced"] .works-index__shot {
   }
 
   .proposal-frame--scene .proposal__module {
-    padding: 1.7cqi 3.4cqi;
+    gap: 0;
+    padding: 1.1cqi 3cqi;
     border-radius: 3cqi;
   }
 
@@ -9609,15 +9697,20 @@ html[data-motion-tier="reduced"] :is(.island-nav__sheet, .island-nav[data-open] 
  * (Juani, 24 November 2026; docs/plans/2026-11-24-mobile-packs.md)
  * ==================================================================== */
 
-/* Packs: the grid from tablet up; on phones an endless swipe row
- * (PackCarousel). The copies only exist for the phone loop. */
+/* Packs: one row of three from 68rem up; below it, where the three no longer
+ * fit side by side (a 1024 px laptop included), an endless swipe row
+ * (PackCarousel). The copies only exist for that loop. */
 .packs__clone,
 .packs__controls {
   display: none;
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 68rem) {
   .packs__grid {
+    /* The cards' offsetLeft, which PackCarousel reads to centre a card and
+     * place the dots' highlight, must count from the row itself, not from the
+     * page shell (whose gutter, 80 px on a laptop, shifted the highlight). */
+    position: relative;
     display: flex;
     gap: 0.75rem;
     /* Full width, so the neighbours peek in from the screen's edges; the
@@ -10951,8 +11044,22 @@ html[data-ambient="full"] [data-ambient-near] .plate__picture--island[data-breez
     animation: dawn-nav 560ms var(--ease-enter) 600ms both;
   }
 
+  /* The crown breeze (CanopyBreeze) is a separate canvas over the island, plus
+   * a hole cut in the island under it. It can switch on mid-rise, and an
+   * animation starts when its element appears, so the crown used to rise late,
+   * behind the island (Juani, 28 November 2026). The island rises whole, with
+   * its own still crown, and the breeze joins once the intro is done. */
+  html[data-ambient] .world:is([data-intro="wait"], [data-intro="play"]) .dawn .ambient-breeze {
+    visibility: hidden;
+  }
+
+  html[data-ambient] .world:is([data-intro="wait"], [data-intro="play"]) .dawn .plate__picture--island[data-breeze] img {
+    -webkit-mask: none;
+    mask: none;
+  }
+
   @media (width > 48rem) {
-    .world[data-intro="play"] .dawn :is(.plate__picture--island, .scene__mayo, .ambient-breeze) {
+    .world[data-intro="play"] .dawn :is(.plate__picture--island, .scene__mayo) {
       animation: dawn-island 1040ms both;
       animation-composition: add;
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type FocusEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type FocusEvent, type RefObject, useEffect, useRef, useState } from "react";
 
 import { type CaseArt, casePicker, planFor } from "@/content/case-picker";
 import type { PesoPrices } from "@/lib/peso-prices";
@@ -13,6 +13,53 @@ function CaseArtwork({ art }: { art: CaseArt }) {
   }
   // eslint-disable-next-line @next/next/no-img-element -- small decorative cut-out
   return <img className="case__plant" src={src} alt="" width={512} height={512} loading="lazy" decoding="async" />;
+}
+
+/** Where the island shows the proposal card beside the picker (world.css, `.proposal-frame--scene`). */
+const SCENE_LAYOUT = "(min-width: 64rem) and (min-height: 40rem)";
+
+/**
+ * Lines the proposal card painted on the island up with the picker (Juani,
+ * 28 November 2026: "esa card debe estar alineado con los 3 items de la
+ * izquierda junto a la card de detalle"): its top with the first case and its
+ * bottom with the recommendation's. The card lives in the island's frame and
+ * the picker in the copy column, so CSS alone cannot relate them; this
+ * measures both and hands the card `--align-top` and `--align-height`.
+ */
+function useSceneCardAlignment(rootRef: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const root = rootRef.current;
+    const frame = root?.closest(".problem__stage")?.querySelector<HTMLElement>(".proposal-frame--scene");
+    const options = root?.querySelector<HTMLElement>(".cases__options");
+    const result = root?.querySelector<HTMLElement>(".cases__result");
+    const holder = frame?.parentElement;
+    if (!root || !frame || !options || !result || !holder) return;
+    const layout = window.matchMedia(SCENE_LAYOUT);
+
+    function align() {
+      if (!layout.matches) {
+        frame!.style.removeProperty("--align-top");
+        frame!.style.removeProperty("--align-height");
+        return;
+      }
+      // Both rects carry the same translate of the island frame, so the difference is layout only.
+      const base = holder!.getBoundingClientRect().top;
+      const top = options!.getBoundingClientRect().top - base;
+      const bottom = result!.getBoundingClientRect().bottom - base;
+      frame!.style.setProperty("--align-top", `${top}px`);
+      frame!.style.setProperty("--align-height", `${Math.max(0, bottom - top)}px`);
+    }
+
+    const resize = new ResizeObserver(align);
+    resize.observe(root);
+    resize.observe(holder);
+    layout.addEventListener("change", align);
+    align();
+    return () => {
+      resize.disconnect();
+      layout.removeEventListener("change", align);
+    };
+  }, [rootRef]);
 }
 
 /**
@@ -56,6 +103,8 @@ export function CasePicker({ pesoPrices }: { pesoPrices?: PesoPrices }) {
       observer?.disconnect();
     };
   }, []);
+
+  useSceneCardAlignment(rootRef);
 
   /** Selects a case and starts its 12 s count from zero. */
   function select(index: number) {
