@@ -1,4 +1,8 @@
-export const INTRO_TIMING = { minimum: 250, play: 1700, safetyTimeout: 8000 } as const;
+/** `budget` caps the night from navigation start: the page waits for itself, never longer than this. */
+export const INTRO_TIMING = { minimum: 250, play: 1700, budget: 5000 } as const;
+
+/** Dispatched once React has hydrated the home world, so the navbar works before it is shown. */
+export const INTRO_HYDRATED_EVENT = "mayofy:hydrated";
 
 type IntroSignals = {
   reducedMotion: boolean;
@@ -14,7 +18,7 @@ export function introAllowed(signals: IntroSignals): boolean {
   return signals.navigationType !== "back_forward";
 }
 
-type Timing = { minimum: number; play: number; safetyTimeout: number };
+type Timing = { minimum: number; play: number; budget: number };
 
 /** Runs before the first landing content is parsed. The inline copy has no module dependencies. */
 export function runIntro(world: HTMLElement | null, allowed: typeof introAllowed, timing: Timing, clientEntry = false) {
@@ -34,15 +38,23 @@ export function runIntro(world: HTMLElement | null, allowed: typeof introAllowed
   }
 
   const landing = world;
-  const inputs = ["wheel", "touchstart", "pointerdown", "keydown", "pagehide"];
+  // Taps on the dark sky are not a request to see an unfinished page; the keyboard still skips it.
+  const exits = ["keydown", "pagehide"];
+  const taps = ["wheel", "touchstart", "pointerdown"];
   let phase = "wait";
   let minimumElapsed = false;
   let artReady = false;
+  let hydrated = clientEntry;
+  let warming = false;
+  let warmed = false;
+  let deadlineReached = false;
   let frame = 0;
   let holdTimer = 0;
   let endTimer = 0;
   const observer = new MutationObserver(findArt);
-  const safetyTimer = window.setTimeout(finish, timing.safetyTimeout);
+  // A document load counts from navigation start: the reader has been waiting since the tap.
+  const budget = Math.max(0, timing.budget - (clientEntry ? 0 : performance.now()));
+  const deadlineTimer = window.setTimeout(onDeadline, budget);
 
   function finish() {
     if (phase === "done") return;
@@ -52,11 +64,17 @@ export function runIntro(world: HTMLElement | null, allowed: typeof introAllowed
     window.cancelAnimationFrame(frame);
     window.clearTimeout(holdTimer);
     window.clearTimeout(endTimer);
-    window.clearTimeout(safetyTimer);
-    for (const event of inputs) window.removeEventListener(event, finish, true);
+    window.clearTimeout(deadlineTimer);
+    for (const event of exits) window.removeEventListener(event, finish, true);
+    for (const event of taps) window.removeEventListener(event, onTap, true);
     window.removeEventListener("scroll", onScroll, true);
+    window.removeEventListener("mayofy:hydrated", onHydrated);
     document.removeEventListener("visibilitychange", onVisibilityChange);
     motion.removeEventListener("change", finish);
+  }
+
+  function onTap() {
+    if (phase === "play") finish();
   }
 
   function onScroll() {
@@ -67,12 +85,47 @@ export function runIntro(world: HTMLElement | null, allowed: typeof introAllowed
     if (document.visibilityState !== "visible") finish();
   }
 
+  function onHydrated() {
+    hydrated = true;
+    if (artReady) warmIslands();
+    playWhenReady();
+  }
+
+  function onDeadline() {
+    // Out of budget: light whatever is ready. Without the hero art there is no dawn to show.
+    if (!artReady) return finish();
+    deadlineReached = true;
+    minimumElapsed = true;
+    playWhenReady();
+  }
+
   function playWhenReady() {
-    if (phase !== "wait" || !minimumElapsed || !artReady) return;
+    if (phase !== "wait" || !artReady) return;
+    if (!deadlineReached && !(minimumElapsed && hydrated && warmed)) return;
     phase = "play";
     landing.setAttribute("data-intro", phase);
-    window.clearTimeout(safetyTimer);
+    window.clearTimeout(deadlineTimer);
     endTimer = window.setTimeout(finish, timing.play);
+  }
+
+  function shown(image: HTMLImageElement) {
+    return image.parentElement !== null && window.getComputedStyle(image.parentElement).display !== "none";
+  }
+
+  function warmIslands() {
+    if (warming) return;
+    warming = true;
+    // Lazy island pictures would otherwise start loading only when a fast scroll or a nav jump
+    // reaches them. Fetch and decode them behind the night sky instead.
+    const pictures = Array.from(landing.querySelectorAll<HTMLImageElement>("main > :not(.dawn) .plate__picture img"))
+      .filter(shown);
+    for (const image of pictures) image.loading = "eager";
+    const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+    // A failed island picture still leaves its section usable; it is just not worth waiting for.
+    Promise.all([fonts, ...pictures.map((image) => image.decode().catch(() => undefined))]).then(() => {
+      warmed = true;
+      playWhenReady();
+    });
   }
 
   function findArt() {
@@ -80,18 +133,23 @@ export function runIntro(world: HTMLElement | null, allowed: typeof introAllowed
     if (!landing.querySelector(".dawn__actions")) return;
     observer.disconnect();
     // The desktop-only cutout's mobile source is a hidden placeholder, not hero art.
-    const images = Array.from(landing.querySelectorAll<HTMLImageElement>(".dawn .plate__picture img"))
-      .filter((image) => image.parentElement && window.getComputedStyle(image.parentElement).display !== "none");
+    const images = Array.from(landing.querySelectorAll<HTMLImageElement>(".dawn .plate__picture img")).filter(shown);
     if (images.length === 0) return finish();
     Promise.all(images.map((image) => image.decode())).then(() => {
       artReady = true;
+      // Hero art, then the app code, then the islands: on a slow connection the pictures would
+      // otherwise take bandwidth from the scripts that make the navbar work. Hydration implies
+      // the whole document was parsed.
+      if (hydrated) warmIslands();
       playWhenReady();
     }, finish);
   }
 
   landing.setAttribute("data-intro", phase);
-  for (const event of inputs) window.addEventListener(event, finish, { capture: true, passive: true });
+  for (const event of exits) window.addEventListener(event, finish, { capture: true, passive: true });
+  for (const event of taps) window.addEventListener(event, onTap, { capture: true, passive: true });
   window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  window.addEventListener("mayofy:hydrated", onHydrated);
   document.addEventListener("visibilitychange", onVisibilityChange);
   motion.addEventListener("change", finish);
   observer.observe(landing, { childList: true, subtree: true });

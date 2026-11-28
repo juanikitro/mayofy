@@ -10891,6 +10891,12 @@ html[data-ambient="full"] [data-ambient-near] .plate__picture--island[data-breez
     visibility: hidden;
   }
 
+  /* The night waits for the page (at most INTRO_TIMING.budget). A swipe now would only
+   * pan into hidden islands, so touch panning starts once the light does. */
+  html:has(.world[data-intro="wait"]) {
+    touch-action: none;
+  }
+
   .world[data-intro="wait"] :is(.dawn .plate, .dawn .scene::after) {
     opacity: 0;
   }

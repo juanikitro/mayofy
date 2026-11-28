@@ -1,8 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
-import { INTRO_TIMING, introAllowed, runIntro } from "@/lib/intro";
+import { INTRO_HYDRATED_EVENT, INTRO_TIMING, introAllowed, runIntro } from "@/lib/intro";
 
 export function IntroRouteEntry({ source }: { source: string }) {
   const script = useRef<HTMLScriptElement>(null);
@@ -14,6 +14,12 @@ export function IntroRouteEntry({ source }: { source: string }) {
     if (world && !world.hasAttribute("data-intro")) {
       return runIntro(world, introAllowed, INTRO_TIMING, true);
     }
+  }, []);
+
+  useEffect(() => {
+    // Passive effects run after the whole home tree has hydrated in one commit: the navbar
+    // and the islands now respond, so the parser-started intro may reveal them.
+    window.dispatchEvent(new Event(INTRO_HYDRATED_EVENT));
   }, []);
 
   return <script ref={script} dangerouslySetInnerHTML={{ __html: source }} />;
